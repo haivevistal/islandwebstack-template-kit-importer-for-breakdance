@@ -174,7 +174,10 @@ jobs:
           set -euo pipefail
           cd svn
           if [[ -z "$(svn status)" ]]; then echo "Nothing to change"; exit 0; fi
-          printf '%s' "$SVN_PASSWORD" | svn commit -m "Release $VERSION" --username "$SVN_USER" --password-from-stdin --non-interactive --no-auth-cache
+          # A space or line break copied along with the password would make WordPress.org refuse it.
+          CLEAN="$(printf '%s' "$SVN_PASSWORD" | tr -d '[:space:]')"
+          [[ "$CLEAN" == "$SVN_PASSWORD" ]] || echo "The saved password had spaces or line breaks around it; they are left out."
+          printf '%s' "$CLEAN" | svn commit -m "Release $VERSION" --username "$SVN_USER" --password-from-stdin --non-interactive --no-auth-cache
 
       - name: Check the public download
         if: inputs.mode == 'publish'
