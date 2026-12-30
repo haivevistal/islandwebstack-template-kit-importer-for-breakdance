@@ -3,7 +3,7 @@
  * Plugin Name:       IslandWebStack Template Kit Importer for Breakdance
  * Plugin URI:        https://bd-templates.islandwebstack.com
  * Description:       Browse a library of website template kits and import their pages, header, footer, 404 page, styles and menu as editable Breakdance 3 elements, with your customer's business details swapped in.
- * Version:           1.0.5
+ * Version:           1.0.6
  * Requires at least: 6.3
  * Requires PHP:      7.4
  * Author:            IslandWebStack
@@ -19,7 +19,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'IWSTKI_VERSION', '1.0.5' );
+define( 'IWSTKI_VERSION', '1.0.6' );
 define( 'IWSTKI_FILE', __FILE__ );
 define( 'IWSTKI_DIR', plugin_dir_path( __FILE__ ) );
 define( 'IWSTKI_URL', plugin_dir_url( __FILE__ ) );

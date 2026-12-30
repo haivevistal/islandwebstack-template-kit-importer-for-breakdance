@@ -4,7 +4,7 @@ Tags: breakdance, templates, template kits, page builder, import
 Requires at least: 6.3
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.5
+Stable tag: 1.0.6
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -106,6 +106,10 @@ No. Images are copied into your Media Library and the kit stylesheet is saved in
 
 Yes. Pages, header, footer and 404 are ordinary Breakdance content. Styling you add in Breakdance always wins over the kit's base styles.
 
+= Do the contact forms in the kits work? =
+
+They are design placeholders: they show how a form fits the page, but they do not send or save anything. Before your site goes live, replace each one with a working form, for example Breakdance's own form element or the shortcode of a form plugin, and send yourself a test message.
+
 = How do I use my license on another site? =
 
 Under License & Settings, click "Deactivate on this site". That frees this site's place on the key.
@@ -115,6 +119,9 @@ Under License & Settings, click "Deactivate on this site". That frees this site'
 Its settings, cached data and kit stylesheets are removed. Pages, templates, menus and images you imported stay, because they are your site's content.
 
 == Changelog ==
+
+= 1.0.6 =
+* The import window and the FAQ now say that the contact forms in kits are placeholders that need to be replaced with a working form.
 
 = 1.0.5 =
 * New name: IslandWebStack Template Kit Importer for Breakdance, because the business behind it is now called IslandWebStack. The admin menu is now IslandWebStack Kits and the template library moved to bd-templates.islandwebstack.com.

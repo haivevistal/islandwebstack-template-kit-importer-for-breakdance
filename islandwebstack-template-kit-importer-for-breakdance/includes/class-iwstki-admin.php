@@ -493,6 +493,7 @@ class IWSTKI_Admin {
 					<label><input type="checkbox" name="update" checked> <?php esc_html_e( 'Update what an earlier import of this kit made, instead of adding copies', 'islandwebstack-template-kit-importer-for-breakdance' ); ?></label>
 					<?php self::brand_summary(); ?>
 					<p class="description"><?php esc_html_e( 'Images are copied to the Media Library. Kit styles load site-wide with low priority, so your Breakdance styling always wins.', 'islandwebstack-template-kit-importer-for-breakdance' ); ?></p>
+					<p class="description"><?php esc_html_e( 'Contact forms in kits are design placeholders and do not send messages. Replace them with a working form before your site goes live.', 'islandwebstack-template-kit-importer-for-breakdance' ); ?></p>
 					<div class="iwstki-progress" hidden><div class="iwstki-progress__bar"></div></div>
 					<ol class="iwstki-log"></ol>
 					<p class="iwstki-modal__actions">
