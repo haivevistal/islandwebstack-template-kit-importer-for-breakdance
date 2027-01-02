@@ -4,7 +4,7 @@ Tags: breakdance, templates, template kits, page builder, import
 Requires at least: 6.3
 Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.0.6
+Stable tag: 1.0.7
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -100,7 +100,7 @@ Only what is listed under External services: your site's address, your license k
 
 = Will my visitors load anything from the template library? =
 
-No. Images are copied into your Media Library and the kit stylesheet is saved in your uploads folder. The only outside request on your front end is the kit's Google Fonts stylesheet, which you can turn off.
+No. Images are copied into your Media Library and the kit's styles are saved in your site's database. The only outside request on your front end is the kit's Google Fonts stylesheet, which you can turn off.
 
 = Can I edit everything after importing? =
 
@@ -116,9 +116,14 @@ Under License & Settings, click "Deactivate on this site". That frees this site'
 
 = What happens when I delete the plugin? =
 
-Its settings, cached data and kit stylesheets are removed. Pages, templates, menus and images you imported stay, because they are your site's content.
+Its settings, cached data and kit styles are removed. Pages, templates, menus and images you imported stay, because they are your site's content.
 
 == Changelog ==
+
+= 1.0.7 =
+* Kit styles are now kept in the database instead of a file in the uploads folder, and are cleaned again when they are printed. Sites with an imported kit switch over by themselves; nothing needs to be imported again.
+* Loads no WordPress admin files that WordPress has loaded already.
+* The kit pictures on the Kits screen no longer tell the template library which site they are shown on.
 
 = 1.0.6 =
 * The import window and the FAQ now say that the contact forms in kits are placeholders that need to be replaced with a working form.

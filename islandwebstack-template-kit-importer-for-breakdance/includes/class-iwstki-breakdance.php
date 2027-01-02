@@ -47,9 +47,6 @@ class IWSTKI_Breakdance {
 	 * @return string
 	 */
 	public static function installed_file() {
-		if ( ! function_exists( 'get_plugins' ) ) {
-			require_once ABSPATH . 'wp-admin/includes/plugin.php';
-		}
 		foreach ( get_plugins() as $file => $data ) {
 			$dir  = strtolower( dirname( $file ) );
 			$name = strtolower( trim( (string) ( $data['Name'] ?? '' ) ) );

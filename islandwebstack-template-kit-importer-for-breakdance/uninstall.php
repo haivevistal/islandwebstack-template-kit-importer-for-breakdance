@@ -42,7 +42,7 @@ foreach ( array( '_iwstki_kit', '_iwstki_part', '_iwstki_version', '_iwstki_src'
 	delete_post_meta_by_key( $iwstki_meta_key );
 }
 
-// The kit stylesheets the plugin wrote to the uploads folder.
+// The kit stylesheets that versions up to 1.0.6 wrote to the uploads folder.
 $iwstki_uploads = wp_upload_dir( null, false );
 $iwstki_css_dir = trailingslashit( $iwstki_uploads['basedir'] ) . 'islandwebstack-template-kit-importer-for-breakdance';
 if ( is_dir( $iwstki_css_dir ) ) {

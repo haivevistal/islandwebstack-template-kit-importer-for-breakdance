@@ -14,12 +14,11 @@ if ( ! defined( 'ABSPATH' ) ) {
  * version 1.0.2 and "BoholWeb Template Kit Importer for Breakdance" in 1.0.3
  * and 1.0.4, each in its own folder. WordPress treats a renamed plugin as a new
  * one, so it copies the earlier settings and license key, takes over the
- * records of kits imported earlier (so re-imports still update them) and copies
- * the kit stylesheets to its own uploads folder.
+ * records of kits imported earlier (so re-imports still update them) and saves
+ * the styles of the kit in use in the database.
  *
- * Only once every stylesheet is confirmed in the new folder does it turn the
- * earlier plugins off and mark the carry-over as done. If the files cannot be
- * copied (for example the uploads folder is not writable), the earlier plugins
+ * Only once those styles are saved does it turn the earlier plugins off and mark
+ * the carry-over as done. If they cannot be read, the earlier plugins
  * are left as they are so the site keeps its styling, a notice explains what
  * happened, and the copy is tried again on a later visit to the dashboard.
  */
@@ -142,7 +141,7 @@ class IWSTKI_Upgrade {
 	 *
 	 * Settings and records are copied first; both steps are safe to repeat. The
 	 * earlier plugins are turned off and the carry-over marked done only after
-	 * the kit stylesheets are in this plugin's folder. Prints nothing.
+	 * the styles of the kit in use are saved. Prints nothing.
 	 *
 	 * @param bool $activating True while the plugin is being activated.
 	 */
@@ -190,9 +189,6 @@ class IWSTKI_Upgrade {
 			return;
 		}
 
-		if ( ! function_exists( 'is_plugin_active' ) ) {
-			require_once ABSPATH . 'wp-admin/includes/plugin.php';
-		}
 		foreach ( self::sources() as $src ) {
 			if ( is_plugin_active( $src['plugin'] ) ) {
 				deactivate_plugins( $src['plugin'], true );
@@ -300,86 +296,34 @@ class IWSTKI_Upgrade {
 	 * An earlier plugin's stylesheet folder in uploads.
 	 *
 	 * @param array $src Earlier plugin.
-	 * @return array { path, url }
+	 * @return string Path.
 	 */
 	public static function old_dir( $src ) {
 		$up = wp_upload_dir( null, false );
-		return array(
-			'path' => trailingslashit( $up['basedir'] ) . $src['uploads'],
-			'url'  => trailingslashit( $up['baseurl'] ) . $src['uploads'],
-		);
+		return trailingslashit( $up['basedir'] ) . $src['uploads'];
 	}
 
 	/**
-	 * Address of a kit stylesheet that an earlier plugin wrote and that has not been copied yet.
-	 *
-	 * @param string $name Stylesheet file name.
-	 * @return string Address, or ''.
-	 */
-	public static function legacy_css_url( $name ) {
-		foreach ( self::sources() as $src ) {
-			$d = self::old_dir( $src );
-			if ( file_exists( $d['path'] . '/' . $name ) ) {
-				return $d['url'] . '/' . $name;
-			}
-		}
-		return '';
-	}
-
-	/**
-	 * Copies an earlier plugin's kit stylesheets to this plugin's uploads folder.
-	 *
-	 * Files already in the new folder are kept. The earlier folder is removed
-	 * only after every file is confirmed in the new one, and if it cannot be
-	 * removed nothing breaks, since the copies are complete.
+	 * Takes the styles of the kit in use over into the database, then removes the
+	 * earlier plugin's stylesheet folder.
 	 *
 	 * @param array $src Earlier plugin.
-	 * @return bool True when every stylesheet is in the new folder (or there was nothing to copy).
+	 * @return bool False when the styles are in a file that cannot be read.
 	 */
 	private static function copy_styles( $src ) {
-		$old = self::old_dir( $src );
-		$old = $old['path'];
-		if ( ! is_dir( $old ) ) {
-			return true;
-		}
-		$files = glob( trailingslashit( $old ) . '*.css' );
-		if ( empty( $files ) ) {
-			return true;
-		}
-
-		require_once ABSPATH . 'wp-admin/includes/file.php';
-		if ( ! WP_Filesystem() ) {
+		$old    = self::old_dir( $src );
+		$active = IWSTKI_Frontend::active();
+		if ( $active && '' === IWSTKI_Frontend::css( $active[0] ) && '' !== IWSTKI_Frontend::old_file( $active[0] ) ) {
 			return false;
 		}
-		global $wp_filesystem;
-		if ( ! $wp_filesystem ) {
-			return false;
-		}
-
-		$new = IWSTKI_Frontend::dir();
-		$new = $new['path'];
-		if ( ! wp_mkdir_p( $new ) ) {
-			return false;
-		}
-		$index = trailingslashit( $new ) . 'index.php';
-		if ( ! file_exists( $index ) ) {
-			$wp_filesystem->put_contents( $index, "<?php\n// Silence is golden.\n", FS_CHMOD_FILE );
-		}
-
-		$ok = true;
-		foreach ( $files as $from ) {
-			$to = trailingslashit( $new ) . basename( $from );
-			if ( ! file_exists( $to ) ) {
-				$wp_filesystem->copy( $from, $to, false, FS_CHMOD_FILE );
-			}
-			if ( ! file_exists( $to ) || filesize( $to ) !== filesize( $from ) ) {
-				$ok = false;
+		if ( is_dir( $old ) ) {
+			require_once ABSPATH . 'wp-admin/includes/file.php';
+			if ( WP_Filesystem() ) {
+				global $wp_filesystem;
+				$wp_filesystem->rmdir( $old, true );
 			}
 		}
-		if ( $ok ) {
-			$wp_filesystem->rmdir( $old, true );
-		}
-		return $ok;
+		return true;
 	}
 
 	/**
@@ -404,7 +348,7 @@ class IWSTKI_Upgrade {
 			?>
 			<div class="notice notice-warning">
 				<p>
-					<?php esc_html_e( 'IslandWebStack Template Kit Importer for Breakdance could not copy the kit stylesheets of its earlier version (BoholWeb Template Kit Importer for Breakdance or Premium Templates Importer for Breakdance) to its own uploads folder, so the earlier plugin was left as it is and your site keeps its styling. Please check that the wp-content/uploads folder is writable. The copy is tried again automatically on a later visit to the dashboard.', 'islandwebstack-template-kit-importer-for-breakdance' ); ?>
+					<?php esc_html_e( 'IslandWebStack Template Kit Importer for Breakdance could not read the kit styles of its earlier version (BoholWeb Template Kit Importer for Breakdance or Premium Templates Importer for Breakdance), so the earlier plugin was left as it is and your site keeps its styling. Please check that the files in the wp-content/uploads folder can be read. This is tried again automatically on a later visit to the dashboard.', 'islandwebstack-template-kit-importer-for-breakdance' ); ?>
 				</p>
 			</div>
 			<?php

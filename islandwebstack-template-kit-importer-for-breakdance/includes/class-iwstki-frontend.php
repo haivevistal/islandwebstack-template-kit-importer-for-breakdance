@@ -12,9 +12,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 /**
  * Loads the active kit's styles and fonts on the site and in the Breakdance builder.
  *
- * Nothing is loaded until a kit has been imported. The kit stylesheet is a
- * local file in the uploads folder; the only outside file is the kit's Google
- * Fonts stylesheet, which can be turned off under Settings.
+ * Nothing is loaded until a kit has been imported. The kit styles are kept in
+ * the database and printed in the page; the only outside file is the kit's
+ * Google Fonts stylesheet, which can be turned off under Settings.
  */
 class IWSTKI_Frontend {
 
@@ -27,16 +27,13 @@ class IWSTKI_Frontend {
 	}
 
 	/**
-	 * Folder in uploads that holds the kit stylesheets.
+	 * Folder in uploads where versions up to 1.0.6 kept the kit stylesheets. Nothing is written there any more.
 	 *
-	 * @return array { path, url }
+	 * @return string Path.
 	 */
 	public static function dir() {
 		$up = wp_upload_dir( null, false );
-		return array(
-			'path' => trailingslashit( $up['basedir'] ) . 'islandwebstack-template-kit-importer-for-breakdance',
-			'url'  => trailingslashit( $up['baseurl'] ) . 'islandwebstack-template-kit-importer-for-breakdance',
-		);
+		return trailingslashit( $up['basedir'] ) . 'islandwebstack-template-kit-importer-for-breakdance';
 	}
 
 	/**
@@ -65,34 +62,65 @@ class IWSTKI_Frontend {
 	}
 
 	/**
-	 * Writes a kit stylesheet to the uploads folder.
+	 * Saves the styles of the kit that is in use. They are kept in the database,
+	 * never as a file. Only one kit's styles load at a time, so only those are kept.
 	 *
 	 * @param string $slug Kit slug.
-	 * @param string $css  Stylesheet.
-	 * @return string|WP_Error Path written.
+	 * @param string $css  Styles, already cleaned by IWSTKI_Importer::clean_css().
 	 */
-	public static function write_css( $slug, $css ) {
-		$d = self::dir();
-		if ( ! wp_mkdir_p( $d['path'] ) ) {
-			return new WP_Error( 'iwstki_dir', __( 'The uploads folder is not writable.', 'islandwebstack-template-kit-importer-for-breakdance' ) );
+	public static function save_css( $slug, $css ) {
+		update_option( 'iwstki_inline_css', array( $slug => (string) $css ), false );
+	}
+
+	/**
+	 * The saved styles of a kit.
+	 *
+	 * Versions up to 1.0.6 kept them as a file in the uploads folder. The first
+	 * time such a kit is needed, its styles (cleaned when they were imported) are
+	 * moved from that file to the database. The file itself is left in place, because a page
+	 * cache may still link to it; deleting the plugin removes it.
+	 *
+	 * @param string $slug Kit slug.
+	 * @return string Styles, or '' when there are none.
+	 */
+	public static function css( $slug ) {
+		$saved = (array) get_option( 'iwstki_inline_css', array() );
+		if ( ! empty( $saved[ $slug ] ) ) {
+			return (string) $saved[ $slug ];
 		}
-		require_once ABSPATH . 'wp-admin/includes/file.php';
-		global $wp_filesystem;
-		if ( ! WP_Filesystem() || ! $wp_filesystem ) {
-			return new WP_Error( 'iwstki_fs', __( 'WordPress could not open the uploads folder for writing.', 'islandwebstack-template-kit-importer-for-breakdance' ) );
+		$file = self::old_file( $slug );
+		if ( '' === $file ) {
+			return '';
 		}
+		$css = file_get_contents( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- a local file.
+		$css = is_string( $css ) ? wp_strip_all_tags( $css ) : '';
+		if ( '' !== $css ) {
+			self::save_css( $slug, $css );
+		}
+		return $css;
+	}
+
+	/**
+	 * Stylesheet file that version 1.0.6 or older, or the plugin under an earlier name, wrote for a kit.
+	 *
+	 * @param string $slug Kit slug.
+	 * @return string Path, or ''.
+	 */
+	public static function old_file( $slug ) {
 		if ( ! IWSTKI_API::valid_slug( $slug ) ) {
-			return new WP_Error( 'iwstki_slug', __( 'Unknown kit.', 'islandwebstack-template-kit-importer-for-breakdance' ) );
+			return '';
 		}
-		$index = $d['path'] . '/index.php';
-		if ( ! $wp_filesystem->exists( $index ) ) {
-			$wp_filesystem->put_contents( $index, "<?php\n// Silence is golden.\n", FS_CHMOD_FILE );
+		$name = sanitize_file_name( $slug ) . '.css';
+		$dirs = array( self::dir() );
+		foreach ( IWSTKI_Upgrade::sources() as $src ) {
+			$dirs[] = IWSTKI_Upgrade::old_dir( $src );
 		}
-		$file = $d['path'] . '/' . sanitize_file_name( $slug ) . '.css';
-		if ( ! $wp_filesystem->put_contents( $file, $css, FS_CHMOD_FILE ) ) {
-			return new WP_Error( 'iwstki_write', __( 'Could not write the kit stylesheet.', 'islandwebstack-template-kit-importer-for-breakdance' ) );
+		foreach ( $dirs as $dir ) {
+			if ( is_file( $dir . '/' . $name ) ) {
+				return $dir . '/' . $name;
+			}
 		}
-		return $file;
+		return '';
 	}
 
 	/**
@@ -123,24 +151,12 @@ class IWSTKI_Frontend {
 			// The Google Fonts API rejects unknown query arguments, so no version is added.
 			wp_enqueue_style( 'iwstki-fonts', $fonts, array(), null ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion
 		}
-		$ver  = isset( $kit['cssVer'] ) ? (string) $kit['cssVer'] : IWSTKI_VERSION;
-		$name = sanitize_file_name( $slug ) . '.css';
-		$d    = self::dir();
-		if ( file_exists( $d['path'] . '/' . $name ) ) {
-			wp_enqueue_style( 'iwstki-kit', $d['url'] . '/' . $name, array(), $ver );
-			return;
-		}
-		// A stylesheet an earlier version of this plugin wrote and that could not be copied yet.
-		$old = IWSTKI_Upgrade::legacy_css_url( $name );
-		if ( '' !== $old ) {
-			wp_enqueue_style( 'iwstki-kit', $old, array(), $ver );
-			return;
-		}
-		$inline = (array) get_option( 'iwstki_inline_css', array() );
-		if ( ! empty( $inline[ $slug ] ) ) {
-			wp_register_style( 'iwstki-kit', false, array(), $ver );
+		$css = self::css( $slug );
+		if ( '' !== $css ) {
+			wp_register_style( 'iwstki-kit', false, array(), IWSTKI_VERSION );
 			wp_enqueue_style( 'iwstki-kit' );
-			wp_add_inline_style( 'iwstki-kit', (string) $inline[ $slug ] );
+			// Nothing in the styles may close the style element.
+			wp_add_inline_style( 'iwstki-kit', wp_strip_all_tags( $css ) );
 		}
 	}
 

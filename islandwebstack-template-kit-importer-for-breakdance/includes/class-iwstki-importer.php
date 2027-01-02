@@ -1118,20 +1118,10 @@ class IWSTKI_Importer {
 			'version'  => isset( $job['pkg']['version'] ) ? sanitize_text_field( $job['pkg']['version'] ) : '',
 			'fontsUrl' => $job['pkg']['fontsUrl'],
 			'imported' => time(),
-			'cssVer'   => (string) time(),
 		);
 
-		$css    = self::tokens( (string) $job['pkg']['css'], $job ) . IWSTKI_Brand::css();
-		$inline = (array) get_option( 'iwstki_inline_css', array() );
-		$file   = IWSTKI_Frontend::write_css( $job['slug'], $css );
-		if ( is_wp_error( $file ) ) {
-			$inline[ $job['slug'] ] = $css;
-			$msgs[]                 = __( 'Kit styles saved (inline, because the uploads folder is not writable)', 'islandwebstack-template-kit-importer-for-breakdance' );
-		} else {
-			unset( $inline[ $job['slug'] ] );
-			$msgs[] = __( 'Kit styles and fonts loaded site-wide', 'islandwebstack-template-kit-importer-for-breakdance' );
-		}
-		update_option( 'iwstki_inline_css', $inline, false );
+		IWSTKI_Frontend::save_css( $job['slug'], self::tokens( (string) $job['pkg']['css'], $job ) . IWSTKI_Brand::css() );
+		$msgs[] = __( 'Kit styles and fonts loaded site-wide', 'islandwebstack-template-kit-importer-for-breakdance' );
 		update_option( 'iwstki_kits', $kits );
 		update_option( 'iwstki_active_kit', $job['slug'] );
 

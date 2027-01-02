@@ -427,7 +427,7 @@ class IWSTKI_Admin {
 				?>
 				<div class="iwstki-card" data-slug="<?php echo esc_attr( $k['slug'] ); ?>" data-industry="<?php echo esc_attr( $k['industry'] ); ?>" data-style="<?php echo esc_attr( $k['style'] ); ?>" data-price="<?php echo esc_attr( $k['free'] ? 'free' : 'paid' ); ?>" data-search="<?php echo esc_attr( $search ); ?>">
 					<?php if ( $k['thumb'] ) : ?>
-						<a class="iwstki-thumb" href="<?php echo esc_url( $k['preview'] ); ?>" target="_blank" rel="noopener noreferrer"><img src="<?php echo esc_url( $k['thumb'] ); ?>" alt="" loading="lazy"></a>
+						<a class="iwstki-thumb" href="<?php echo esc_url( $k['preview'] ); ?>" target="_blank" rel="noopener noreferrer"><img src="<?php echo esc_url( $k['thumb'] ); ?>" alt="" loading="lazy" referrerpolicy="no-referrer"></a>
 					<?php endif; ?>
 					<div class="iwstki-body">
 						<div class="iwstki-row">
